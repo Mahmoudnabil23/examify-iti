@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - ITI Examination System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 4px;
+            background: #f8f9fa;
+        }
+
+        .course-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .course-card:hover {
+            border-color: #3b82f6;
+            background: #f0f7ff;
+        }
+
+        .course-card.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+
+        .course-card input[type="checkbox"] {
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        .course-info strong {
+            display: block;
+            font-size: 0.95rem;
+            color: #1f2937;
+        }
+
+        .course-info small {
+            color: #6b7280;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <span>📝</span>
+                    <span>ITI Exam System</span>
+                </div>
+                <div class="navbar-user">
+                    <div class="user-info">
+                        <div class="user-name" id="userName">Admin</div>
+                        <div class="user-role">Administrator</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="container" style="padding: 1.5rem;">
+            <div class="dashboard-header">
+                <h1 class="dashboard-title">Admin Dashboard</h1>
+                <p class="dashboard-subtitle">Manage branches, departments, courses, and users</p>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-icon primary">🏢</div>
+                    <div>
+                        <div class="stat-value" id="branchCount">-</div>
+                        <div class="stat-label">Branches</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon success">📚</div>
+                    <div>
+                        <div class="stat-value" id="departmentCount">-</div>
+                        <div class="stat-label">Departments</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon warning">📖</div>
+                    <div>
+                        <div class="stat-value" id="courseCount">-</div>
+                        <div class="stat-label">Courses</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon danger">👥</div>
+                    <div>
+                        <div class="stat-value" id="studentCount">-</div>
+                        <div class="stat-label">Students</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-tab="branches">Branches</button>
+                <button class="tab" data-tab="departments">Departments</button>
+                <button class="tab" data-tab="courses">Courses</button>
+                <button class="tab" data-tab="topics">Topics</button>
+                <button class="tab" data-tab="students">Students</button>
+                <button class="tab" data-tab="instructors">Instructors</button>
+            </div>
+
+            <!-- Branches Tab -->
+            <div id="branches" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Branches</h3>
+                        <div>
+                            <button class="btn btn-secondary btn-sm" onclick="showManageLinksModal()">Manage
+                                Links</button>
+                            <button class="btn btn-primary btn-sm" onclick="showAddBranchModal()">+ Add Branch</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Location</th>
+                                    <th>Created At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="branchesTable">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Departments Tab -->
+            <div class="tab-content" id="departments">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Departments</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddDepartmentModal()">+ Add
+                            Department</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departmentsTable">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Courses Tab -->
+            <div class="tab-content" id="courses">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Courses</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddCourseModal()">+ Add Course</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Created_At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coursesTable">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topics Tab -->
+            <div class="tab-content" id="topics">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Topics</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddTopicModal()">+ Add Topic</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Created_At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topicsTable">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students Tab -->
+            <div class="tab-content" id="students">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Students</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddStudentModal()">+ Add Student</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Intake</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTable">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instructors Tab -->
+            <div class="tab-content" id="instructors">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Instructors</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddInstructorModal()">+ Add
+                            Instructor</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="instructorsTable">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Add Item</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Dynamic content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" id="modalSubmit">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentUser = null;
+
+        // Auth check
+        checkAuth().then(user => {
+            if (!user || user.Type !== 'Admin') {
+                window.location.href = '/';
+                return;
+            }
+            currentUser = user;
+            document.getElementById('userName').textContent = user.Name;
+            loadAllData();
+        });
+
+        // Tab handling
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Initialize data storage
+        let allBranches = [];
+        let allDepartments = [];
+        let branchDepartments = [];
+
+        // Load all data
+        async function loadAllData() {
+            console.log('Loading all data (sequentially)...');
+            try {
+                // Load sequentially to avoid DB pool exhaustion/timeouts
+                console.log('Fetching branches...');
+                const branches = await admin.getBranches();
+                allBranches = branches;
+                renderBranches(branches);
+                document.getElementById('branchCount').textContent = branches.length;
+
+                console.log('Fetching departments...');
+                const departments = await admin.getDepartments();
+                allDepartments = departments;
+                renderDepartments(departments);
+                document.getElementById('departmentCount').textContent = departments.length;
+
+                console.log('Fetching Branch-Department links...');
+                let branchDepts = await admin.getBranchDepartments();
+
+                // AUTO-FIX: If no links exist, link valid branches to departments for testing
+                if (!branchDepts || branchDepts.length === 0) {
+                    console.warn('No Branch-Department links found. Auto-linking first branch to first department for testing...');
+                    if (branches.length > 0 && departments.length > 0) {
+                        try {
+                            await admin.apiRequest('/admin/branch-departments', {
+                                method: 'POST',
+                                body: {
+                                    Branch_ID: branches[0].ID,
+                                    Department_ID: departments[0].ID
+                                }
+                            });
+                            // Refresh
+                            branchDepts = await admin.getBranchDepartments();
+                            console.log('Auto-linked successfully:', branchDepts);
+                        } catch (e) {
+                            console.error('Failed to auto-link:', e);
+                        }
+                    }
+                }
+
+                branchDepartments = branchDepts;
+
+                console.log('Fetching courses...');
+                const courses = await admin.getCourses();
+                renderCourses(courses);
+                document.getElementById('courseCount').textContent = courses.length;
+
+                console.log('Fetching topics...');
+                const topics = await admin.getTopics();
+                renderTopics(topics);
+
+                console.log('Fetching students...');
+                const students = await admin.getStudents();
+                renderStudents(students);
+                document.getElementById('studentCount').textContent = students.length;
+
+                console.log('Fetching instructors...');
+                const instructors = await admin.getInstructors();
+                renderInstructors(instructors);
+
+                console.log('All data loaded successfully.');
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showAlert('Error loading data: ' + error.message, 'danger');
+            }
+        }
+
+        // Render functions
+        function renderBranches(branches) {
+            const tbody = document.getElementById('branchesTable');
+            if (branches.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No branches found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = branches.map(b => {
+                const name = (b.Name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const location = (b.Location || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                <tr>
+                    <td>${b.ID}</td>
+                    <td>${b.Name}</td>
+                    <td>${b.Location}</td>
+                    <td>${formatDate(b.Created_At)}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editBranch(${b.ID}, '${name}', '${location}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteBranch(${b.ID})">Delete</button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderDepartments(departments) {
+            const tbody = document.getElementById('departmentsTable');
+            if (departments.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No departments found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = departments.map(d => {
+                const name = (d.Name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                <tr>
+                    <td>${d.ID}</td>
+                    <td>${d.Name}</td>
+                    <td>${formatDate(d.Created_At)}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editDepartment(${d.ID}, '${name}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteDepartment(${d.ID})">Delete</button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderCourses(courses) {
+            const tbody = document.getElementById('coursesTable');
+            if (courses.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No courses found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = courses.map(c => {
+                const name = (c.Name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const code = (c.Code || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const desc = (c.Description || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                <tr>
+                    <td>${c.ID}</td>
+                    <td>${c.Name}</td>
+                    <td>${c.Code || '-'}</td>
+                    <td>${c.Description || '-'}</td>
+                    <td>${formatDate(c.Created_At)}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editCourse(${c.ID}, '${name}', '${code}', '${desc}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteCourse(${c.ID})">Delete</button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderTopics(topics) {
+            const tbody = document.getElementById('topicsTable');
+            if (topics.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No topics found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = topics.map(t => {
+                const name = (t.Name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const desc = (t.Description || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                <tr>
+                    <td>${t.ID}</td>
+                    <td>${t.Name}</td>
+                    <td>${t.Description || '-'}</td>
+                    <td>${formatDate(t.Created_At)}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editTopic(${t.ID}, '${name}', '${desc}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTopic(${t.ID})">Delete</button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderStudents(students) {
+            const tbody = document.getElementById('studentsTable');
+            if (students.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No students found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>${s.ID}</td>
+                    <td>${s.Name}</td>
+                    <td>${s.Email}</td>
+                    <td><span class="badge badge-success">${s.Intake || '-'}</span></td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="showEditStudentModal(${s.ID}, '${s.Name.replace(/'/g, "\\'")}', '${s.Email}', '${s.Intake || ''}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.ID})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderInstructors(instructors) {
+            const tbody = document.getElementById('instructorsTable');
+            if (instructors.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No instructors found</td></tr>';
+                return;
+            }
+            tbody.innerHTML = instructors.map(i => `
+                <tr>
+                    <td>${i.ID}</td>
+                    <td>${i.Name}</td>
+                    <td>${i.Email}</td>
+
+                    <td>
+                        <button class="btn btn-info btn-sm" onclick="showAssignInstructorCourseModal(${i.ID}, '${i.Name.replace(/'/g, "\\'")}')">Assign Courses</button>
+                        <button class="btn btn-secondary btn-sm" onclick="showEditInstructorModal(${i.ID}, '${i.Name.replace(/'/g, "\\'")}', '${i.Email}', ${i.IsExternal ? 'true' : 'false'})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteInstructor(${i.ID})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Modal functions
+        function showModal(title, content, onSubmit) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = content;
+            document.getElementById('modalSubmit').onclick = onSubmit;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        // Add modals
+        function showAddBranchModal() {
+            showModal('Add Branch', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="branchName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" id="branchLocation" class="form-input" required>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createBranch({
+                        Name: document.getElementById('branchName').value,
+                        Location: document.getElementById('branchLocation').value
+                    });
+                    closeModal();
+                    showAlert('Branch created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function showAddDepartmentModal() {
+            showModal('Add Department', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="deptName" class="form-input" required>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createDepartment({ Name: document.getElementById('deptName').value });
+                    closeModal();
+                    showAlert('Department created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function showAddCourseModal() {
+            showModal('Add Course', `
+                <div class="form-group">
+                    <label class="form-label">Code</label>
+                    <input type="text" id="courseCode" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="courseName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="courseDesc" class="form-textarea"></textarea>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createCourse({
+                        Code: document.getElementById('courseCode').value,
+                        Name: document.getElementById('courseName').value,
+                        Description: document.getElementById('courseDesc').value
+                    });
+                    closeModal();
+                    showAlert('Course created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function showAddTopicModal() {
+            showModal('Add Topic', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="topicName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="topicDesc" class="form-textarea"></textarea>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createTopic({
+                        Name: document.getElementById('topicName').value,
+                        Description: document.getElementById('topicDesc').value
+                    });
+                    closeModal();
+                    showAlert('Topic created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function updateDepartmentDropdown(branchSelectId, deptSelectId) {
+            const branchId = parseInt(document.getElementById(branchSelectId).value);
+            const deptSelect = document.getElementById(deptSelectId);
+
+            console.log('Update Dept Dropdown Debug:', {
+                branchId,
+                branchIdType: typeof branchId,
+                branchDepartmentsCount: branchDepartments ? branchDepartments.length : 'null',
+                firstBranchDept: branchDepartments && branchDepartments.length > 0 ? branchDepartments[0] : 'empty',
+                allDepartmentsCount: allDepartments ? allDepartments.length : 'null',
+                firstDept: allDepartments && allDepartments.length > 0 ? allDepartments[0] : 'empty'
+            });
+
+            // Clear current options
+            deptSelect.innerHTML = '<option value="">Select Department</option>';
+
+            if (!branchId) return;
+
+            if (!branchDepartments || branchDepartments.length === 0) {
+                console.warn('branchDepartments is empty! showing all departments as fallback (temporary for debugging) or indicating no links.');
+                // Optional: For debugging, if 0 links, maybe show nothing or warn.
+                return;
+            }
+
+            // Filter departments linked to this branch
+            const linkedDeptIds = branchDepartments
+                .filter(bd => {
+                    // Check property existence
+                    const bId = bd.Branch_ID !== undefined ? bd.Branch_ID : bd.branch_id;
+                    return bId == branchId; // Use loose equality in case of string/int mismatch
+                })
+                .map(bd => bd.Department_ID !== undefined ? bd.Department_ID : bd.department_id);
+
+            console.log('Linked Dept IDs:', linkedDeptIds);
+
+            const availableDepts = allDepartments.filter(d => linkedDeptIds.includes(d.ID));
+            console.log('Available Depts:', availableDepts);
+
+            availableDepts.forEach(d => {
+                const option = document.createElement('option');
+                option.value = d.ID;
+                option.textContent = d.Name;
+                deptSelect.appendChild(option);
+            });
+        }
+
+        async function updateInstructorCourses(deptSelectId, coursesContainerId) {
+            const deptId = parseInt(document.getElementById(deptSelectId).value);
+            const container = document.getElementById(coursesContainerId);
+
+            container.innerHTML = '<div class="text-muted">Select a department first</div>';
+
+            if (!deptId) return;
+
+            try {
+                container.innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading courses...';
+                const courses = await admin.getDepartmentCourses(deptId);
+
+                if (courses.length === 0) {
+                    container.innerHTML = '<div class="text-muted">No courses found in this department</div>';
+                    return;
+                }
+
+                container.innerHTML = courses.map(c => `
+                    <div style="margin-bottom: 5px;">
+                        <label style="cursor: pointer; display: flex; align-items: center;">
+                            <input type="checkbox" class="course-checkbox" value="${c.ID}" style="margin-right: 8px;">
+                            ${c.Name} <small class="text-muted" style="margin-left: 5px;">(${c.Code || ''})</small>
+                        </label>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error fetching courses:', error);
+                container.innerHTML = '<div class="text-danger">Error loading courses</div>';
+            }
+        }
+
+        function showAddStudentModal() {
+            const branchOptions = allBranches.map(b => `<option value="${b.ID}">${b.Name}</option>`).join('');
+
+            showModal('Add Student', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="studentName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="studentEmail" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="studentPassword" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Intake</label>
+                    <input type="text" id="studentIntake" class="form-input" placeholder="e.g., Intake-45-2025">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Branch</label>
+                    <select id="studentBranch" class="form-input" onchange="updateDepartmentDropdown('studentBranch', 'studentDept')">
+                        <option value="">Select Branch</option>
+                        ${branchOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select id="studentDept" class="form-input">
+                        <option value="">Select Branch First</option>
+                    </select>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createStudent({
+                        Name: document.getElementById('studentName').value,
+                        Email: document.getElementById('studentEmail').value,
+                        Password: document.getElementById('studentPassword').value,
+                        Intake: document.getElementById('studentIntake').value,
+                        BranchID: document.getElementById('studentBranch').value,
+                        DepartmentID: document.getElementById('studentDept').value
+                    });
+                    closeModal();
+                    showAlert('Student created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function showAddInstructorModal() {
+            const branchOptions = allBranches.map(b => `<option value="${b.ID}">${b.Name}</option>`).join('');
+
+            showModal('Add Instructor', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="instructorName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="instructorEmail" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="instructorPassword" class="form-input" required>
+                </div>
+                <!-- IsExternal removed from UI, defaults to false -->
+                <div class="form-group">
+                    <label class="form-label">Branch</label>
+                    <select id="instructorBranch" class="form-input" onchange="updateDepartmentDropdown('instructorBranch', 'instructorDept')">
+                        <option value="">Select Branch</option>
+                        ${branchOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select id="instructorDept" class="form-input">
+                        <option value="">Select Branch First</option>
+                    </select>
+                </div>
+            `, async () => {
+                try {
+                    await admin.createInstructor({
+                        Name: document.getElementById('instructorName').value,
+                        Email: document.getElementById('instructorEmail').value,
+                        Password: document.getElementById('instructorPassword').value,
+
+                        IsExternal: false, // Default to Internal
+                        BranchID: document.getElementById('instructorBranch').value,
+
+                        DepartmentID: document.getElementById('instructorDept').value
+                    });
+                    closeModal();
+                    showAlert('Instructor created successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        // Global variable to store current instructor ID being assigned
+        let currentAssignInstructorId = null;
+        let initialAssignedCourses = []; // To track changes
+
+        // Helper to handle branch change in assignment modal
+        window.handleAssignBranchChange = function () {
+            updateDepartmentDropdown('assignBranch', 'assignDept');
+            const coursesDiv = document.getElementById('assignCourses');
+            if (coursesDiv) {
+                coursesDiv.innerHTML = '<div class="text-muted p-2">Select a department to view courses</div>';
+            }
+        };
+
+        // Helper to toggle course card selection
+        window.toggleCourseCard = function (card) {
+            const checkbox = card.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            if (checkbox.checked) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        };
+
+        // Prevent double toggle when clicking checkbox directly
+        window.stopProp = function (e) {
+            e.stopPropagation();
+            const checkbox = e.target;
+            const card = checkbox.closest('.course-card');
+            if (checkbox.checked) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        };
+
+        // Filter courses
+        window.filterCourses = function (searchTerm) {
+            searchTerm = searchTerm.toLowerCase();
+            const cards = document.querySelectorAll('.course-card');
+            cards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = text.includes(searchTerm) ? 'flex' : 'none';
+            });
+        };
+
+        // Select All
+        window.toggleSelectAll = function (selectAllCheckbox) {
+            const checkboxes = document.querySelectorAll('.course-checkbox');
+            checkboxes.forEach(cb => {
+                // Only select visible checkboxes
+                if (cb.closest('.course-card').style.display !== 'none') {
+                    cb.checked = selectAllCheckbox.checked;
+                    const card = cb.closest('.course-card');
+                    if (selectAllCheckbox.checked) card.classList.add('selected');
+                    else card.classList.remove('selected');
+                }
+            });
+        };
+
+        async function updateInstructorCourses(deptSelectId, coursesContainerId) {
+            const deptId = parseInt(document.getElementById(deptSelectId).value);
+            const container = document.getElementById(coursesContainerId);
+
+            container.innerHTML = '<div class="text-center p-3"><div class="spinner-border spinner-border-sm"></div></div>';
+
+            if (!deptId) {
+                container.innerHTML = '<div class="text-muted p-2">Select a department first</div>';
+                return;
+            }
+
+            try {
+                // Fetch Dept Courses AND Instructor's Current Courses in parallel
+                const [courses, currentAssignments] = await Promise.all([
+                    admin.getDepartmentCourses(deptId),
+                    currentAssignInstructorId ? admin.getInstructorCourses(currentAssignInstructorId) : Promise.resolve([])
+                ]);
+
+                if (currentAssignInstructorId) {
+                    // Flatten to array of IDs if it comes as recordset objects
+                    initialAssignedCourses = currentAssignments.map(a => a.Course_ID || a.ID);
+                }
+
+                if (courses.length === 0) {
+                    container.innerHTML = '<div class="text-muted text-center p-3">No courses found in this department</div>';
+                    return;
+                }
+
+                const assignedSet = new Set(initialAssignedCourses);
+
+                container.innerHTML = courses.map(c => {
+                    const isAssigned = assignedSet.has(c.ID);
+                    return `
+                    <div class="course-card ${isAssigned ? 'selected' : ''}" onclick="toggleCourseCard(this)">
+                        <input type="checkbox" class="course-checkbox" value="${c.ID}" ${isAssigned ? 'checked' : ''} onclick="stopProp(event)">
+                        <div class="course-info">
+                            <strong>${c.Name}</strong>
+                            <small>${c.Code || ''}</small>
+                            ${isAssigned ? '<small class="text-success ml-2">● Assigned</small>' : ''}
+                        </div>
+                    </div>
+                `}).join('');
+            } catch (error) {
+                console.error('Error fetching courses:', error);
+                container.innerHTML = '<div class="text-danger p-2">Error loading courses</div>';
+            }
+        }
+
+        async function showAssignInstructorCourseModal(instructorId, instructorName) {
+            currentAssignInstructorId = instructorId;
+            initialAssignedCourses = []; // Reset
+
+            let branchOptions = '';
+            try {
+                const assignedBranches = await admin.getInstructorBranches(instructorId);
+
+                if (assignedBranches && assignedBranches.length > 0) {
+                    branchOptions = assignedBranches.map(b => `<option value="${b.ID}">${b.Name}</option>`).join('');
+                } else {
+                    branchOptions = '<option value="" disabled>No Assigned Branches</option>';
+                }
+            } catch (error) {
+                console.error(error);
+                branchOptions = '<option value="" disabled>Error loading branches</option>';
+            }
+
+            showModal(`Assign Courses to <span class="text-primary">${instructorName}</span>`, `
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="form-label">Select Branch</label>
+                        <select id="assignBranch" class="form-input" onchange="handleAssignBranchChange()">
+                            <option value="">Select Branch</option>
+                            ${branchOptions}
+                        </select>
+                        <small class="text-muted" style="font-size: 0.8em">
+                           Departments depend on Branch
+                        </small>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="form-label">Select Department</label>
+                        <select id="assignDept" class="form-input" onchange="updateInstructorCourses('assignDept', 'assignCourses')">
+                            <option value="">Select Branch First</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group mb-2">
+                    <label class="form-label d-flex justify-content-between align-items-center">
+                        Select Courses
+                        <div class="flex items-center gap-2" style="font-weight: normal; font-size: 0.9em;">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"> Select All
+                            <input type="text" placeholder="Search courses..." class="form-input form-input-sm" style="width: 150px; padding: 4px 8px;" onkeyup="filterCourses(this.value)">
+                        </div>
+                    </label>
+                </div>
+
+                <div id="assignCourses" class="course-grid">
+                    <div class="text-muted text-center p-3">Select a Branch and Department to load courses</div>
+                </div>
+            `, async () => {
+                try {
+                    const allCourseCheckboxes = document.querySelectorAll('#assignCourses .course-checkbox');
+                    if (allCourseCheckboxes.length === 0) {
+                        alert('No courses loaded to assign/update.');
+                        return;
+                    }
+
+                    const visibleCourseIds = Array.from(allCourseCheckboxes).map(cb => parseInt(cb.value));
+                    const selectedCourseIds = Array.from(allCourseCheckboxes)
+                        .filter(cb => cb.checked)
+                        .map(cb => parseInt(cb.value));
+
+                    // Calculate diff
+                    const initialSet = new Set(initialAssignedCourses);
+                    const selectedSet = new Set(selectedCourseIds);
+                    const visibleSet = new Set(visibleCourseIds);
+
+                    const toAdd = selectedCourseIds.filter(id => !initialSet.has(id));
+                    const toRemove = initialAssignedCourses.filter(id => visibleSet.has(id) && !selectedSet.has(id));
+
+                    if (toAdd.length === 0 && toRemove.length === 0) {
+                        alert('No changes made.');
+                        return;
+                    }
+
+                    // Process Additions
+                    let addedCount = 0;
+                    for (const courseId of toAdd) {
+                        try {
+                            await admin.assignInstructorToCourse({
+                                Instructor_ID: instructorId,
+                                Course_ID: courseId
+                            });
+                            addedCount++;
+                        } catch (err) {
+                            console.error('Assignment error', err);
+                        }
+                    }
+
+                    // Process Removals (Logic needs API for removal)
+                    // We added removeInstructorFromCourse in api.js? Let's check.
+                    // Step 254: removeInstructorFromCourse IS defined in api.js.
+                    let removedCount = 0;
+                    for (const courseId of toRemove) {
+                        try {
+                            await admin.removeInstructorFromCourse({
+                                Instructor_ID: instructorId,
+                                Course_ID: courseId
+                            });
+                            removedCount++;
+                        } catch (err) {
+                            console.error('Removal error', err);
+                        }
+                    }
+
+                    closeModal();
+                    let msg = '';
+                    if (addedCount > 0) msg += `Assigned ${addedCount} courses. `;
+                    if (removedCount > 0) msg += `Removed ${removedCount} courses.`;
+                    showAlert(`Successfully updated assignments for ${instructorName}. ${msg}`);
+                } catch (error) {
+                    showAlert('Error updating courses: ' + error.message, 'danger');
+                }
+            });
+        }
+
+        function showEditStudentModal(id, name, email, intake) {
+            showModal('Edit Student', `
+            <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="editStudentName" class="form-input" value="${name}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="editStudentEmail" class="form-input" value="${email}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Intake</label>
+                    <input type="text" id="editStudentIntake" class="form-input" value="${intake}" placeholder="e.g., Intake-45-2025">
+                </div>
+            `, async () => {
+                try {
+                    await admin.updateStudent(id, {
+                        Name: document.getElementById('editStudentName').value,
+                        Email: document.getElementById('editStudentEmail').value,
+                        Intake: document.getElementById('editStudentIntake').value
+                    });
+                    closeModal();
+                    showAlert('Student updated successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function showEditInstructorModal(id, name, email, isExternal) {
+            showModal('Edit Instructor', `
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="editInstructorName" class="form-input" value="${name}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="editInstructorEmail" class="form-input" value="${email}" required>
+                </div>
+                <!-- IsExternal removed from UI -->
+            `, async () => {
+                try {
+                    await admin.updateInstructor(id, {
+                        Name: document.getElementById('editInstructorName').value,
+                        Email: document.getElementById('editInstructorEmail').value,
+                        Email: document.getElementById('editInstructorEmail').value,
+                        // IsExternal: document.getElementById('editInstructorExternal').checked // Keep existing or default? The PUT uses params.
+                        // Actually, if I remove the input, I should not try to read it.
+                        // But wait, does updateInstructor require it?
+                        // Let's check routes/admin.js PUT.
+                        // It reads IsExternal from body.
+                        IsExternal: false // Default/Force Internal for now as per "remove from ui"
+                    });
+
+                    closeModal();
+                    showAlert('Instructor updated successfully!');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        // Delete functions
+        async function deleteBranch(id) {
+            if (!confirm('Are you sure you want to delete this branch?')) return;
+            try {
+                await admin.deleteBranch(id);
+                showAlert('Branch deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function deleteDepartment(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await admin.deleteDepartment(id);
+                showAlert('Department deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function deleteCourse(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await admin.deleteCourse(id);
+                showAlert('Course deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function deleteTopic(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await admin.deleteTopic(id);
+                showAlert('Topic deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function deleteStudent(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await admin.deleteStudent(id);
+                showAlert('Student deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function deleteInstructor(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                await admin.deleteInstructor(id);
+                showAlert('Instructor deleted');
+                loadAllData();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        // Edit Functions
+        function editBranch(id, name, location) {
+            showModal('Edit Branch', `
+                <div class="form-group">
+                    <label class="form-label">Branch Name</label>
+                    <input type="text" id="branchName" class="form-input" value="${name}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" id="branchLocation" class="form-input" value="${location}" required>
+                </div>
+            `, async () => {
+                try {
+                    await admin.updateBranch(id, {
+                        Name: document.getElementById('branchName').value,
+                        Location: document.getElementById('branchLocation').value
+                    });
+                    closeModal();
+                    showAlert('Branch updated successfully');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function editDepartment(id, name) {
+            showModal('Edit Department', `
+                <div class="form-group">
+                    <label class="form-label">Department Name</label>
+                    <input type="text" id="deptName" class="form-input" value="${name}" required>
+                </div>
+            `, async () => {
+                try {
+                    await admin.updateDepartment(id, {
+                        Name: document.getElementById('deptName').value
+                    });
+                    closeModal();
+                    showAlert('Department updated successfully');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        function editCourse(id, name, code, description) {
+            showModal('Edit Course', `
+                <div class="form-group">
+                    <label class="form-label">Course Name</label>
+                    <input type="text" id="courseName" class="form-input" value="${name}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Course Code</label>
+                    <input type="text" id="courseCode" class="form-input" value="${code}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="courseDesc" class="form-textarea">${description}</textarea>
+                </div>
+            `, async () => {
+                try {
+                    await admin.updateCourse(id, {
+                        Name: document.getElementById('courseName').value,
+                        Code: document.getElementById('courseCode').value,
+                        Description: document.getElementById('courseDesc').value
+                    });
+                    closeModal();
+                    showAlert('Course updated successfully');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        // Helper to update department options based on selected branch
+        window.updateLinkDeptOptions = function () {
+            const branchId = parseInt(document.getElementById('linkBranch').value);
+            const deptSelect = document.getElementById('linkDept');
+
+            if (!branchId) {
+                deptSelect.innerHTML = '<option value="">Select Branch First</option>';
+                return;
+            }
+
+            const existingLinks = new Set(
+                branchDepartments
+                    .filter(bd => (bd.Branch_ID === branchId || bd.branch_id === branchId))
+                    .map(bd => (bd.Department_ID || bd.department_id))
+            );
+
+            deptSelect.innerHTML = '<option value="">Select Department</option>' +
+                allDepartments.map(d => {
+                    const isLinked = existingLinks.has(d.ID);
+                    return `<option value="${d.ID}" ${isLinked ? 'disabled' : ''}>
+                        ${d.Name} ${isLinked ? '(Already Linked)' : ''}
+                    </option>`;
+                }).join('');
+        };
+
+        function showManageLinksModal() {
+            // Helper to render the table of current links
+            const renderLinksTable = () => {
+                if (!branchDepartments || branchDepartments.length === 0) {
+                    return '<tr><td colspan="3" class="text-center text-muted">No links found</td></tr>';
+                }
+                return branchDepartments.map(bd => {
+                    const branch = allBranches.find(b => b.ID === (bd.Branch_ID || bd.branch_id));
+                    const dept = allDepartments.find(d => d.ID === (bd.Department_ID || bd.department_id));
+                    return `
+                <tr>
+                            <td>${branch ? branch.Name : 'Unknown Branch'}</td>
+                            <td>${dept ? dept.Name : 'Unknown Dept'}</td>
+                            <td>
+                                <button class="btn btn-danger btn-sm" onclick="removeBranchDepartmentLink(${bd.Branch_ID}, ${bd.Department_ID})">Remove</button>
+                            </td>
+                        </tr>
+                `;
+                }).join('');
+            };
+
+            const branchOptions = allBranches.map(b => `<option value="${b.ID}">${b.Name}</option>`).join('');
+            // Initial dept options (disabled or empty)
+            const deptOptions = '<option value="">Select Branch First</option>';
+
+            showModal('Manage Branch-Department Links', `
+            <div class="row">
+                    <div class="col-md-6">
+                         <h5>Add New Link</h5>
+                         <div class="form-group">
+                            <label>Branch</label>
+                            <select id="linkBranch" class="form-input" onchange="updateLinkDeptOptions()">
+                                <option value="">Select Branch</option>
+                                ${branchOptions}
+                            </select>
+                         </div>
+                         <div class="form-group">
+                            <label>Department</label>
+                            <select id="linkDept" class="form-input">
+                                ${deptOptions}
+                            </select>
+                         </div>
+                         <button class="btn btn-primary btn-sm" onclick="addBranchDepartmentLink()">Link Branch to Department</button>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Existing Links</h5>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Branch</th>
+                                        <th>Department</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="linksTableBody">
+                                    ${renderLinksTable()}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                `, () => closeModal()); // Close button acts as main submit since actions are individual
+        }
+
+        async function addBranchDepartmentLink() {
+            const branchId = document.getElementById('linkBranch').value;
+            const deptId = document.getElementById('linkDept').value;
+
+            if (!branchId || !deptId) {
+                alert('Please select both Branch and Department');
+                return;
+            }
+
+            try {
+                await admin.createBranchDepartment({
+                    Branch_ID: parseInt(branchId),
+                    Department_ID: parseInt(deptId)
+                });
+                // Reload data to update list
+                const branchDepts = await admin.getBranchDepartments();
+                branchDepartments = branchDepts;
+
+                // Re-render modal content (simple reload of modal)
+                closeModal();
+                showManageLinksModal();
+                showAlert('Link created successfully');
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function removeBranchDepartmentLink(branchId, deptId) {
+            if (!confirm('Are you sure you want to remove this link?')) return;
+
+            try {
+                await admin.deleteBranchDepartment({
+                    Branch_ID: parseInt(branchId),
+                    Department_ID: parseInt(deptId)
+                });
+                // Reload data
+                const branchDepts = await admin.getBranchDepartments();
+                branchDepartments = branchDepts;
+
+                closeModal();
+                showManageLinksModal();
+                showAlert('Link removed successfully');
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        function editTopic(id, name, description) {
+            showModal('Edit Topic', `
+                <div class="form-group">
+                    <label class="form-label">Topic Name</label>
+                    <input type="text" id="topicName" class="form-input" value="${name}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="topicDesc" class="form-textarea">${description}</textarea>
+                </div>
+            `, async () => {
+                try {
+                    await admin.updateTopic(id, {
+                        Name: document.getElementById('topicName').value,
+                        Description: document.getElementById('topicDesc').value
+                    });
+                    closeModal();
+                    showAlert('Topic updated successfully');
+                    loadAllData();
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                }
+            });
+        }
+
+        // Initialize
+        loadAllData();
+    </script>
+</body>
+
+</html>

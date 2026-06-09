@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - ITI Examination System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <span>📝</span>
+                    <span>ITI Exam System</span>
+                </div>
+                <div class="navbar-user">
+                    <div class="user-info">
+                        <div class="user-name" id="userName">Student</div>
+                        <div class="user-role">Student</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="container" style="padding: 1.5rem;">
+            <div class="dashboard-header">
+                <h1 class="dashboard-title">Student Dashboard</h1>
+                <p class="dashboard-subtitle">View your courses, take exams, and check results</p>
+            </div>
+            
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon primary">📚</div>
+                    <div>
+                        <div class="stat-value" id="courseCount">-</div>
+                        <div class="stat-label">Enrolled Courses</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon warning">📝</div>
+                    <div>
+                        <div class="stat-value" id="examCount">-</div>
+                        <div class="stat-label">Available Exams</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon success">✓</div>
+                    <div>
+                        <div class="stat-value" id="attemptCount">-</div>
+                        <div class="stat-label">Completed Attempts</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-tab="exams">Available Exams</button>
+                <button class="tab" data-tab="history">My History</button>
+                <button class="tab" data-tab="courses">My Courses</button>
+            </div>
+            
+            <!-- Available Exams Tab -->
+            <div class="tab-content active" id="exams-tab">
+                <div class="grid-2 gap-2" id="examsGrid">
+                    <div class="card text-center text-muted p-3">Loading exams...</div>
+                </div>
+            </div>
+            
+            <!-- History Tab -->
+            <div class="tab-content" id="history-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Exam Attempts History</h3>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Exam</th>
+                                    <th>Course</th>
+                                    <th>Attempt</th>
+                                    <th>Score</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTable">
+                                <tr><td colspan="6" class="text-center text-muted">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Courses Tab -->
+            <div class="tab-content" id="courses-tab">
+                <div class="grid-3 gap-2" id="coursesGrid">
+                    <div class="card text-center text-muted p-3">Loading courses...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmOverlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Start Exam</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to start this exam?</p>
+                <div class="alert alert-warning">
+                    <strong>Note:</strong> The timer will begin immediately upon confirmation.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-success" id="confirmStartBtn">Yes, Start Exam</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+        let currentUser = null;
+        let selectedExamId = null;
+        const overlay = document.getElementById('confirmOverlay');
+        const confirmBtn = document.getElementById('confirmStartBtn');
+        
+        // Modal functions
+        function openModal(examId) {
+            selectedExamId = examId;
+            overlay.classList.add('active');
+        }
+        
+        function closeModal() {
+            overlay.classList.remove('active');
+            setTimeout(() => { selectedExamId = null; }, 300); // Wait for transition
+        }
+        
+        // Close modal if clicking outside
+        window.onclick = function(event) {
+            if (event.target == overlay) {
+                closeModal();
+            }
+        }
+        
+        confirmBtn.onclick = function() {
+            if (selectedExamId) {
+                window.location.href = `exam.html?id=${selectedExamId}`;
+            }
+        };
+
+        // Auth check
+        checkAuth().then(user => {
+            if (!user || user.Type !== 'Student') {
+                window.location.href = '/';
+                return;
+            }
+            currentUser = user;
+            document.getElementById('userName').textContent = user.Name;
+            loadAllData();
+        });
+        
+        // Tab handling
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+        
+        async function loadAllData() {
+            try {
+                const [courses, exams, attempts] = await Promise.all([
+                    student.getMyCourses(),
+                    student.getAvailableExams(),
+                    student.getMyAttempts()
+                ]);
+                
+                // Update stats
+                document.getElementById('courseCount').textContent = courses.length;
+                document.getElementById('examCount').textContent = exams.filter(e => e.CanAttempt).length;
+                document.getElementById('attemptCount').textContent = attempts.filter(a => a.Submitted_At).length;
+                
+                renderExams(exams);
+                renderHistory(attempts);
+                renderCourses(courses);
+            } catch (error) {
+                showAlert('Error loading data: ' + error.message, 'danger');
+            }
+        }
+        
+        function renderExams(exams) {
+            const grid = document.getElementById('examsGrid');
+            
+            if (exams.length === 0) {
+                grid.innerHTML = '<div class="card text-center text-muted p-3" style="grid-column: 1/-1;">No exams available</div>';
+                return;
+            }
+            
+            grid.innerHTML = exams.map(exam => `
+                <div class="card">
+                    <h3 class="mb-1">${exam.Name}</h3>
+                    <p class="text-muted text-sm mb-2">${exam.CourseName}</p>
+                    <div class="flex gap-2 mb-2 flex-wrap">
+                        <span class="badge badge-primary">${exam.Total_Marks} marks</span>
+                        <span class="badge badge-warning">${exam.Duration_Minutes} min</span>
+                        <span class="badge ${exam.RemainingAttempts > 0 ? 'badge-success' : 'badge-danger'}">
+                            ${exam.RemainingAttempts}/${exam.Attempts_Limit} attempts left
+                        </span>
+                    </div>
+                    ${exam.CanAttempt 
+                        ? `<button class="btn btn-success" onclick="openModal(${exam.ID})">Start Exam</button>`
+                        : `<button class="btn btn-secondary" disabled>No Attempts Left</button>`
+                    }
+                </div>
+            `).join('');
+        }
+        
+        function renderHistory(attempts) {
+            const tbody = document.getElementById('historyTable');
+            
+            if (attempts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No attempts yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = attempts.map(a => `
+                <tr>
+                    <td>${a.ExamName}</td>
+                    <td>${a.CourseName}</td>
+                    <td>Attempt ${a.Attempt_Number}</td>
+                    <td>
+                        ${a.Score !== null 
+                            ? `<span class="badge ${a.Score >= a.Total_Marks * 0.5 ? 'badge-success' : 'badge-danger'}">${a.Score}/${a.Total_Marks}</span>`
+                            : '<span class="badge badge-warning">Pending</span>'
+                        }
+                    </td>
+                    <td>${formatDate(a.Submitted_At)}</td>
+                    <td>
+                        ${a.Submitted_At 
+                            ? `<button class="btn btn-primary btn-sm" onclick="viewResults(${a.ExamID}, ${a.ID})">View Results</button>`
+                            : '-'
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function renderCourses(courses) {
+            const grid = document.getElementById('coursesGrid');
+            
+            if (courses.length === 0) {
+                grid.innerHTML = '<div class="card text-center text-muted p-3" style="grid-column: 1/-1;">Not enrolled in any courses</div>';
+                return;
+            }
+            
+            grid.innerHTML = courses.map(c => `
+                <div class="card">
+                    <span class="badge badge-primary mb-1">${c.Code}</span>
+                    <h3 class="mb-1">${c.Name}</h3>
+                    <p class="text-muted text-sm">${c.Description || 'No description'}</p>
+                </div>
+            `).join('');
+        }
+        
+        function viewResults(examId, attemptId) {
+            window.location.href = `results.html?examId=${examId}&attemptId=${attemptId}`;
+        }
+    </script>
+</body>
+</html>

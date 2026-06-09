@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Results - ITI Examination System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <span>📝</span>
+                    <span>Exam Results</span>
+                </div>
+                <a href="dashboard.html" class="btn btn-secondary">← Back to Dashboard</a>
+            </div>
+        </nav>
+        
+        <div class="container" style="padding: 1.5rem; max-width: 900px;">
+            <!-- Results Summary -->
+            <div class="card mb-3" id="resultsSummary">
+                <div class="text-center p-3">
+                    <div class="spinner" style="margin: 0 auto;"></div>
+                    <p class="mt-2">Loading results...</p>
+                </div>
+            </div>
+            
+            <!-- Question Details -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Question Details</h3>
+                </div>
+                <div id="questionDetails">
+                    <p class="text-center text-muted p-3">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../js/api.js"></script>
+    <script>
+        // Get params from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('examId');
+        const attemptId = urlParams.get('attemptId');
+        
+        if (!examId) {
+            alert('No exam ID specified');
+            window.location.href = 'dashboard.html';
+        }
+        
+        // Auth check and load results
+        checkAuth().then(user => {
+            if (!user || user.Type !== 'Student') {
+                window.location.href = '/';
+                return;
+            }
+            loadResults();
+        });
+        
+        async function loadResults() {
+            try {
+                const results = await student.getExamResults(examId, attemptId);
+                renderResults(results);
+                renderQuestionDetails(results.QuestionDetails || []);
+            } catch (error) {
+                document.getElementById('resultsSummary').innerHTML = `
+                    <div class="alert alert-danger">${error.message}</div>
+                    <a href="dashboard.html" class="btn btn-primary">Back to Dashboard</a>
+                `;
+            }
+        }
+        
+        function renderResults(results) {
+            const passed = results.Percentage >= 50;
+            const scoreColor = passed ? 'var(--secondary)' : 'var(--danger)';
+            
+            document.getElementById('resultsSummary').innerHTML = `
+                <div class="text-center">
+                    <div style="font-size: 4rem; margin-bottom: 1rem;">${passed ? '🎉' : '😔'}</div>
+                    <h1 style="font-size: 2rem; margin-bottom: 0.5rem; color: ${scoreColor};">
+                        ${passed ? 'Congratulations!' : 'Keep Trying!'}
+                    </h1>
+                    <p class="text-muted mb-3">${passed ? 'You passed the exam!' : 'You did not pass this time.'}</p>
+                    
+                    <div class="stats-grid" style="max-width: 600px; margin: 0 auto;">
+                        <div class="stat-card">
+                            <div class="stat-icon ${passed ? 'success' : 'danger'}">📊</div>
+                            <div>
+                                <div class="stat-value" style="color: ${scoreColor};">${results.TotalScore || 0}/${results.TotalMarks}</div>
+                                <div class="stat-label">Score</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon ${passed ? 'success' : 'danger'}">📈</div>
+                            <div>
+                                <div class="stat-value" style="color: ${scoreColor};">${(results.Percentage || 0).toFixed(1)}%</div>
+                                <div class="stat-label">Percentage</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon success">✓</div>
+                            <div>
+                                <div class="stat-value">${results.CorrectAnswers || 0}/${results.TotalQuestions || 0}</div>
+                                <div class="stat-label">Correct Answers</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderQuestionDetails(questions) {
+            const container = document.getElementById('questionDetails');
+            
+            if (questions.length === 0) {
+                container.innerHTML = '<p class="text-center text-muted p-3">No question details available</p>';
+                return;
+            }
+            
+            container.innerHTML = questions.map((q, index) => `
+                <div class="question-card ${q.Is_Correct ? 'correct' : 'incorrect'}" 
+                     style="border-left: 4px solid ${q.Is_Correct ? 'var(--secondary)' : 'var(--danger)'};">
+                    <div class="flex justify-between items-center mb-2">
+                        <div>
+                            <span class="question-number" style="background: ${q.Is_Correct ? 'var(--secondary)' : 'var(--danger)'};">
+                                ${index + 1}
+                            </span>
+                            <span class="${q.Is_Correct ? 'text-success' : 'text-danger'} font-bold">
+                                ${q.Is_Correct ? '✓ Correct' : '✗ Incorrect'}
+                            </span>
+                        </div>
+                        <span class="badge ${q.Is_Correct ? 'badge-success' : 'badge-danger'}">
+                            ${q.Points_Earned || 0}/${q.Question_Points} pts
+                        </span>
+                    </div>
+                    <p class="question-text">${q.Question_Content}</p>
+                    
+                    <div class="mt-2">
+                        <div class="choice-item ${q.StudentAnswer ? (q.Is_Correct ? 'correct' : 'incorrect') : ''}" style="cursor: default;">
+                            <strong>Your Answer:</strong>&nbsp;${q.StudentAnswer || '<em>No answer</em>'}
+                        </div>
+                        ${!q.Is_Correct ? `
+                            <div class="choice-item correct" style="cursor: default;">
+                                <strong>Correct Answer:</strong>&nbsp;${q.CorrectAnswer || '-'}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

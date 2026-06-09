@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Exam - ITI Examination System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar with Timer -->
+        <nav class="navbar" style="position: sticky; top: 0;">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <span>📝</span>
+                    <span id="examTitle">Loading...</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="exam-timer" id="timer">
+                        ⏱️ <span id="timerDisplay">--:--</span>
+                    </div>
+                    <button class="btn btn-success btn-lg" id="submitBtn" onclick="submitExam()">Submit Exam</button>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="container" style="padding: 1.5rem; max-width: 900px;">
+            <!-- Progress Bar -->
+            <div class="card mb-2">
+                <div class="flex justify-between items-center">
+                    <span>Progress: <strong id="progressText">0 / 0</strong> questions answered</span>
+                    <span>Attempt: <strong id="attemptNumber">-</strong></span>
+                </div>
+                <div style="background: var(--bg-input); height: 8px; border-radius: 4px; margin-top: 0.5rem;">
+                    <div id="progressBar" style="background: var(--primary); height: 100%; border-radius: 4px; width: 0%; transition: width 0.3s;"></div>
+                </div>
+            </div>
+            
+            <!-- Questions Container -->
+            <div id="questionsContainer">
+                <div class="card text-center p-3">
+                    <div class="spinner" style="margin: 0 auto;"></div>
+                    <p class="mt-2">Loading exam...</p>
+                </div>
+            </div>
+            
+            <!-- Submit Button (bottom) -->
+            <div class="text-center mt-3">
+                <button class="btn btn-success btn-lg" onclick="submitExam()">Submit Exam</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Submit Exam?</h3>
+                <button class="modal-close" onclick="closeConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Are you sure you want to submit your exam?</p>
+                <div class="alert alert-warning mt-2">
+                    <strong>Warning:</strong> You cannot change your answers after submission.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+                <button class="btn btn-success" onclick="confirmSubmit()">Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../js/api.js"></script>
+    <script>
+        let examData = null;
+        let answers = {}; // { questionId: choiceId }
+        let timerInterval = null;
+        let timeRemaining = 0;
+        
+        // Get exam ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('id');
+        
+        if (!examId) {
+            alert('No exam ID specified');
+            window.location.href = 'dashboard.html';
+        }
+        
+        // Auth check and load exam
+        checkAuth().then(user => {
+            if (!user || user.Type !== 'Student') {
+                window.location.href = '/';
+                return;
+            }
+            loadExam();
+        });
+        
+        async function loadExam() {
+            try {
+                examData = await student.startExam(examId);
+                
+                document.getElementById('examTitle').textContent = examData.ExamName;
+                document.getElementById('attemptNumber').textContent = examData.AttemptNumber;
+                
+                // Set timer
+                timeRemaining = examData.DurationMinutes * 60;
+                startTimer();
+                
+                // Render questions
+                renderQuestions(examData.Questions);
+                updateProgress();
+                
+            } catch (error) {
+                document.getElementById('questionsContainer').innerHTML = `
+                    <div class="card">
+                        <div class="alert alert-danger">${error.message}</div>
+                        <a href="dashboard.html" class="btn btn-primary">Back to Dashboard</a>
+                    </div>
+                `;
+            }
+        }
+        
+        function renderQuestions(questions) {
+            const container = document.getElementById('questionsContainer');
+            
+            container.innerHTML = questions.map((q, index) => `
+                <div class="question-card" id="question-${q.ID}">
+                    <div class="flex justify-between items-center mb-2">
+                        <div>
+                            <span class="question-number">${index + 1}</span>
+                            <span class="badge ${q.Type === 'MCQ' ? 'badge-primary' : 'badge-warning'}">${q.Type}</span>
+                        </div>
+                        <span class="question-points">${q.Points} points</span>
+                    </div>
+                    <p class="question-text">${q.Content}</p>
+                    <div class="choices">
+                        ${q.Choices.map(choice => `
+                            <div class="choice-item" onclick="selectAnswer(${q.ID}, ${choice.ID}, this)">
+                                <div class="choice-radio"></div>
+                                <span>${choice.Content}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function selectAnswer(questionId, choiceId, element) {
+            // Update answers
+            answers[questionId] = choiceId;
+            
+            // Update UI
+            const questionCard = document.getElementById(`question-${questionId}`);
+            questionCard.querySelectorAll('.choice-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            
+            // Update progress
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const totalQuestions = examData.Questions.length;
+            const answeredCount = Object.keys(answers).length;
+            
+            document.getElementById('progressText').textContent = `${answeredCount} / ${totalQuestions}`;
+            document.getElementById('progressBar').style.width = `${(answeredCount / totalQuestions) * 100}%`;
+        }
+        
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    alert('Time is up! Your exam will be submitted automatically.');
+                    confirmSubmit();
+                }
+                
+                // Warning at 5 minutes
+                if (timeRemaining === 300) {
+                    showAlert('5 minutes remaining!', 'warning');
+                }
+                
+                // Warning at 1 minute
+                if (timeRemaining === 60) {
+                    showAlert('1 minute remaining!', 'danger');
+                }
+            }, 1000);
+        }
+        
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Change color when low on time
+            const timer = document.getElementById('timer');
+            if (timeRemaining <= 60) {
+                timer.style.animation = 'pulse 1s infinite';
+            } else if (timeRemaining <= 300) {
+                timer.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            }
+        }
+        
+        function submitExam() {
+            const answeredCount = Object.keys(answers).length;
+            const totalQuestions = examData.Questions.length;
+            
+            let message = 'Are you sure you want to submit your exam?';
+            if (answeredCount < totalQuestions) {
+                message = `You have only answered ${answeredCount} out of ${totalQuestions} questions. Are you sure you want to submit?`;
+            }
+            
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+        
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+        
+        async function confirmSubmit() {
+            closeConfirmModal();
+            clearInterval(timerInterval);
+            
+            try {
+                showLoader();
+                
+                // Prepare answers array for API
+                const answersArray = Object.entries(answers).map(([questionId, choiceId]) => ({
+                    questionId: parseInt(questionId),
+                    choiceId: parseInt(choiceId)
+                }));
+                
+                const result = await student.submitExam(examId, answersArray);
+                hideLoader();
+                
+                // Redirect to results page
+                window.location.href = `results.html?examId=${examId}&attemptId=${result.AttemptID}`;
+                
+            } catch (error) {
+                hideLoader();
+                showAlert('Error submitting exam: ' + error.message, 'danger');
+            }
+        }
+        
+        // Prevent accidental navigation
+        window.onbeforeunload = function() {
+            return "Are you sure you want to leave? Your progress will be lost.";
+        };
+    </script>
+    
+    <style>
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</body>
+</html>
